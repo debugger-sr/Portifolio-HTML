@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth" :class="{ 'dark': darkMode }">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Venkata Chagamu - Data Engineering & Analytics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class', // Enable dark mode based on class
+            theme: {
+                extend: {
+                    colors: {
+                        'charcoal': '#2d2d35', // Darker for better contrast
+                        'gunmetal': '#3c3c46',
+                        'stone': '#8f7a7a', // Slightly brighter stone
+                        'light-gray': '#e9eceb',
+                    },
+                    fontFamily: {
+                        'sans': ['Inter', 'sans-serif'],
+                        'serif': ['Playfair Display', 'serif'],
+                    },
+                },
+            },
+        }
+    </script>
+
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in-section {
+            opacity: 0;
+        }
+        .fade-in-section.visible {
+            animation: fadeIn 1s ease-out forwards;
+        }
+
+        .cursor-glow {
+            position: fixed;
+            left: 0;
+            top: 0;
+            pointer-events: none;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(113, 90, 90, 0.15), transparent 70%);
+            transform: translate(-50%, -50%);
+            transition: width 0.3s ease, height 0.3s ease;
+            z-index: 9999;
+            width: 600px;
+            height: 600px;
+        }
+        .dark .cursor-glow {
+             background: radial-gradient(circle, rgba(143, 122, 122, 0.1), transparent 70%);
+        }
+        
+        .project-card {
+            transition: transform 0.3s ease-out, box-shadow 0.3s ease-out;
+        }
+        .project-card:hover {
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+        .dark .project-card {
+            background-color: rgba(60, 60, 70, 0.5); /* gunmetal/50 */
+        }
+
+        .nav-link {
+            position: relative;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #8f7a7a;
+            transition: width 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .nav-link:hover::after,
+        .nav-link.active::after {
+            width: 100%;
+        }
+        .nav-link.active {
+            color: #37353E;
+            font-weight: 700;
+        }
+        .dark .nav-link.active {
+            color: #e9eceb;
+        }
+
+
+        .magnetic {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .skill-item {
+            transition: transform 0.2s ease-out, background-color 0.2s ease-out, color 0.2s ease-out;
+            cursor: default;
+        }
+        .skill-item:hover {
+            transform: scale(1.08);
+        }
+
+        .btn-shimmer {
+            position: relative;
+            overflow: hidden;
+            -webkit-mask-image: -webkit-radial-gradient(white, black);
+        }
+        .btn-shimmer::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -150%;
+            width: 100%;
+            height: 100%;
+            transform: skewX(-25deg);
+            background: linear-gradient(100deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0) 60%);
+            transition: left 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        .btn-shimmer:hover::after {
+            left: 150%;
+        }
+
+        .interactive-card {
+            transition: transform 0.3s ease-out, box-shadow 0.3s ease-out, opacity 0.3s ease-out;
+        }
+        .interactive-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        
+        .card-grid-spotlight:hover > .interactive-card:not(:hover) {
+            opacity: 0.5;
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body class="bg-light-gray text-gunmetal font-sans dark:bg-charcoal dark:text-light-gray/80 transition-colors duration-300" x-data="app()" x-init="init()">
+
+    <div id="cursorGlow" class="cursor-glow hidden md:block"></div>
+
+    <div class="aurora-background"></div>
+
+    <header class="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
+            :class="{ 'bg-light-gray/80 dark:bg-charcoal/80 backdrop-blur-lg shadow-md': !atTop, 'bg-transparent': atTop }"
+            x-data="{ mobileMenuOpen: false }">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex justify-between items-center">
+                <a href="#" class="flex items-center space-x-3">
+                    <span class="bg-charcoal text-white dark:bg-light-gray dark:text-charcoal text-lg font-bold font-sans w-10 h-10 flex items-center justify-center rounded-full">VC</span>
+                    <span class="text-xl font-bold text-charcoal dark:text-light-gray font-serif hidden sm:block">Venkata Chagamu</span>
+                </a>
+                
+                <nav class="hidden md:flex space-x-6 items-center text-sm font-medium">
+                    <a href="#skills" class="nav-link text-gunmetal dark:text-light-gray/80 hover:text-charcoal dark:hover:text-white" :class="{'active': activeSection === 'skills'}">Skills</a>
+                    <a href="#experience" class="nav-link text-gunmetal dark:text-light-gray/80 hover:text-charcoal dark:hover:text-white" :class="{'active': activeSection === 'experience'}">Experience</a>
+                    <a href="#projects" class="nav-link text-gunmetal dark:text-light-gray/80 hover:text-charcoal dark:hover:text-white" :class="{'active': activeSection === 'projects'}">Projects</a>
+                    <a href="#certifications" class="nav-link text-gunmetal dark:text-light-gray/80 hover:text-charcoal dark:hover:text-white" :class="{'active': activeSection === 'certifications'}">Certifications</a>
+                    <a href="#testimonials" class="nav-link text-gunmetal dark:text-light-gray/80 hover:text-charcoal dark:hover:text-white" :class="{'active': activeSection === 'testimonials'}">Testimonials</a>
+                    <a href="resume.pdf" download="Venkata_Chagamu_Resume.pdf" class="flex items-center text-gunmetal dark:text-light-gray/80 hover:text-charcoal dark:hover:text-white transition-colors">
+                        Resume 
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 ml-1" viewBox="0 0 20 20" fill="currentColor"><path d="M10.75 2.75a.75.75 0 00-1.5 0v8.614L6.28 8.28a.75.75 0 10-1.06 1.06l4.25 4.25a.75.75 0 001.06 0l4.25-4.25a.75.75 0 10-1.06-1.06l-2.97 2.97V2.75z" /><path d="M3.5 12.75a.75.75 0 00-1.5 0v2.5A2.75 2.75 0 004.75 18h10.5A2.75 2.75 0 0018 15.25v-2.5a.75.75 0 00-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5z" /></svg>
+                    </a>
+                    <a href="#contact" class="bg-stone text-white px-5 py-2 rounded-full hover:bg-charcoal dark:hover:bg-light-gray dark:hover:text-charcoal transition-colors btn-shimmer">Contact Me</a>
+                </nav>
+
+                <button @click="mobileMenuOpen = !mobileMenuOpen" class="md:hidden text-charcoal dark:text-light-gray z-50">
+                     <svg x-show="!mobileMenuOpen" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                     <svg x-show="mobileMenuOpen" x-cloak class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <div x-show="mobileMenuOpen" x-cloak
+                 x-transition:enter="transition ease-out duration-300"
+                 x-transition:enter-start="opacity-0 -translate-y-4"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-200"
+                 x-transition:leave-start="opacity-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 -translate-y-4"
+                 class="md:hidden absolute top-0 left-0 w-full pt-20">
+                <nav class="flex flex-col p-6 bg-light-gray/95 dark:bg-gunmetal/95 backdrop-blur-lg shadow-xl rounded-lg border border-stone/10">
+                    <a @click="mobileMenuOpen = false" href="#skills" class="py-3 text-center text-lg hover:text-charcoal dark:hover:text-white transition-colors">Skills</a>
+                    <a @click="mobileMenuOpen = false" href="#experience" class="py-3 text-center text-lg hover:text-charcoal dark:hover:text-white transition-colors">Experience</a>
+                    <a @click="mobileMenuOpen = false" href="#projects" class="py-3 text-center text-lg hover:text-charcoal dark:hover:text-white transition-colors">Projects</a>
+                    <a @click="mobileMenuOpen = false" href="#certifications" class="py-3 text-center text-lg hover:text-charcoal dark:hover:text-white transition-colors">Certifications</a>
+                    <a @click="mobileMenuOpen = false" href="#testimonials" class="py-3 text-center text-lg hover:text-charcoal dark:hover:text-white transition-colors">Testimonials</a>
+                    <a @click="mobileMenuOpen = false" href="resume.pdf" download="Venkata_Chagamu_Resume.pdf" class="py-3 text-center text-lg hover:text-charcoal dark:hover:text-white transition-colors inline-flex justify-center items-center">Resume <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 ml-1" viewBox="0 0 20 20" fill="currentColor"><path d="M10.75 2.75a.75.75 0 00-1.5 0v8.614L6.28 8.28a.75.75 0 10-1.06 1.06l4.25 4.25a.75.75 0 001.06 0l4.25-4.25a.75.75 0 10-1.06-1.06l-2.97 2.97V2.75z" /><path d="M3.5 12.75a.75.75 0 00-1.5 0v2.5A2.75 2.75 0 004.75 18h10.5A2.75 2.75 0 0018 15.25v-2.5a.75.75 0 00-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5z" /></svg></a>
+                    <a @click="mobileMenuOpen = false" href="#contact" class="mt-4 bg-stone text-white px-5 py-3 rounded-full hover:bg-charcoal transition-colors btn-shimmer text-lg">Contact Me</a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-6 relative z-10">
+        <section id="home" class="min-h-screen flex flex-col justify-center fade-in-section visible pt-32 lg:pt-0">
+            <div class="grid lg:grid-cols-2 gap-12 items-center">
+                <div class="text-center lg:text-left">
+                    <h1 class="text-5xl lg:text-7xl font-serif font-extrabold text-charcoal dark:text-white leading-tight">
+                        Building the Backbone of <br class="hidden lg:block"> Data-Driven Decisions.
+                    </h1>
+                    <p class="mt-6 text-xl lg:text-2xl text-gunmetal dark:text-light-gray/80 max-w-xl mx-auto lg:mx-0">
+                        I'm Venkata Chagamu, a Data Engineer and Analyst passionate about transforming raw data into reliable, actionable insights.
+                    </p>
+                    <div class="mt-10 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
+                         <a href="#projects" class="bg-stone text-white px-10 py-4 rounded-full text-lg font-semibold hover:bg-charcoal dark:hover:bg-light-gray dark:hover:text-charcoal transition-transform hover:scale-105 shadow-lg btn-shimmer">View My Work</a>
+                         <div class="flex items-center space-x-6">
+                             <button @click="emailModalOpen = true" title="Email" class="text-gunmetal dark:text-light-gray/80 hover:text-charcoal dark:hover:text-white transition-colors magnetic"><svg class="w-7 h-7" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M1.5 8.67v8.58a3 3 0 003 3h15a3 3 0 003-3V8.67l-8.928 5.493a3 3 0 01-3.144 0L1.5 8.67z" /><path d="M22.5 6.908V6.75a3 3 0 00-3-3h-15a3 3 0 00-3 3v.158l9.714 5.978a1.5 1.5 0 001.572 0L22.5 6.908z" /></svg></button>
+                             <a href="https://github.com/debugger-sr" target="_blank" title="GitHub" class="text-gunmetal dark:text-light-gray/80 hover:text-charcoal dark:hover:text-white transition-colors magnetic"><svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.168 6.839 9.49.5.092.682-.217.682-.482 0-.237-.009-.868-.014-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.031-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.203 2.398.1 2.651.64.7 1.03 1.595 1.03 2.688 0 3.848-2.338 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.001 10.001 0 0022 12c0-5.523-4.477-10-10-10z" clip-rule="evenodd"/></svg></a>
+                             <a href="https://www.linkedin.com/in/venkata-c-05b20b321/" target="_blank" title="LinkedIn" class="text-gunmetal dark:text-light-gray/80 hover:text-charcoal dark:hover:text-white transition-colors magnetic"><svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg></a>
+                         </div>
+                    </div>
+                </div>
+                <div class="flex justify-center">
+                    <div id="hero-image-container" class="relative w-80 h-96">
+                        <div class="absolute inset-0 bg-stone/20 rounded-3xl transform -rotate-6"></div>
+                        <img id="hero-image" src="https://i.postimg.cc/rsw2dTNF/Whats-App-Image-2025-08-27-at-9-41-52-AM.jpg" class="absolute inset-0 w-full h-full object-cover rounded-3xl shadow-2xl" alt="Venkata Chagamu">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="highlights" class="py-24 fade-in-section">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-5xl mx-auto card-grid-spotlight">
+                <div class="bg-white/50 dark:bg-gunmetal/50 p-6 rounded-lg shadow-md text-center interactive-card">
+                    <h3 class="stat-number text-4xl font-bold text-charcoal dark:text-white" data-target="4" data-suffix="+">0+</h3>
+                    <p class="text-sm text-gunmetal dark:text-light-gray/80 mt-2">Years Experience</p>
+                </div>
+                <div class="bg-white/50 dark:bg-gunmetal/50 p-6 rounded-lg shadow-md text-center interactive-card">
+                    <h3 class="stat-number text-4xl font-bold text-charcoal dark:text-white" data-target="5" data-suffix="TB+">0TB+</h3>
+                    <p class="text-sm text-gunmetal dark:text-light-gray/80 mt-2">Daily Data Processed</p>
+                </div>
+                <div class="bg-white/50 dark:bg-gunmetal/50 p-6 rounded-lg shadow-md text-center interactive-card">
+                    <h3 class="stat-number text-4xl font-bold text-charcoal dark:text-white" data-target="99.9" data-suffix="%" data-decimals="1">0%</h3>
+                    <p class="text-sm text-gunmetal dark:text-light-gray/80 mt-2">Pipeline Reliability</p>
+                </div>
+                <div class="bg-white/50 dark:bg-gunmetal/50 p-6 rounded-lg shadow-md text-center interactive-card">
+                    <h3 class="stat-number text-4xl font-bold text-charcoal dark:text-white" data-target="10" data-suffix="x">0x</h3>
+                    <p class="text-sm text-gunmetal dark:text-light-gray/80 mt-2">Query Performance</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="skills" class="py-24 fade-in-section">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-serif font-bold text-charcoal dark:text-white">Core Competencies</h2>
+            </div>
+            <div class="max-w-6xl mx-auto grid md:grid-cols-2 lg:grid-cols-3 gap-8 card-grid-spotlight">
+                <!-- Cloud Computing -->
+                <div class="bg-white/50 dark:bg-gunmetal/50 p-8 rounded-lg shadow-md interactive-card">
+                    <h3 class="text-2xl font-serif font-bold text-charcoal dark:text-white mb-4">Cloud Computing</h3>
+                    <div class="flex flex-wrap gap-3">
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/amazonaws/715A5A" class="w-4 h-4 mr-2" alt="AWS Logo"><span>AWS</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/googlecloud/715A5A" class="w-4 h-4 mr-2" alt="GCP Logo"><span>GCP</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full"><span>EC2</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full"><span>Lambda</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full"><span>S3</span></div>
+                    </div>
+                </div>
+
+                <!-- Data Engineering -->
+                <div class="bg-white/50 dark:bg-gunmetal/50 p-8 rounded-lg shadow-md interactive-card">
+                    <h3 class="text-2xl font-serif font-bold text-charcoal dark:text-white mb-4">Data Engineering</h3>
+                    <div class="flex flex-wrap gap-3">
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/apachespark/715A5A" class="w-4 h-4 mr-2" alt="PySpark Logo"><span>PySpark</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/pandas/715A5A" class="w-4 h-4 mr-2" alt="Pandas Logo"><span>Pandas</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/apachekafka/715A5A" class="w-4 h-4 mr-2" alt="Kafka Logo"><span>Apache Kafka</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/apacheairflow/715A5A" class="w-4 h-4 mr-2" alt="Airflow Logo"><span>Apache Airflow</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/amazonredshift/715A5A" class="w-4 h-4 mr-2" alt="Redshift Logo"><span>Redshift</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/powerbi/715A5A" class="w-4 h-4 mr-2" alt="Power BI Logo"><span>Power BI</span></div>
+                    </div>
+                </div>
+
+                <!-- Backend Development -->
+                <div class="bg-white/50 dark:bg-gunmetal/50 p-8 rounded-lg shadow-md interactive-card">
+                    <h3 class="text-2xl font-serif font-bold text-charcoal dark:text-white mb-4">Backend Development</h3>
+                    <div class="flex flex-wrap gap-3">
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/python/715A5A" class="w-4 h-4 mr-2" alt="Python Logo"><span>Python</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/fastapi/715A5A" class="w-4 h-4 mr-2" alt="FastAPI Logo"><span>FastAPI</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full"><span>REST APIs</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full"><span>SQL</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full"><span>Microservices</span></div>
+                    </div>
+                </div>
+
+                <!-- Databases -->
+                <div class="bg-white/50 dark:bg-gunmetal/50 p-8 rounded-lg shadow-md interactive-card">
+                    <h3 class="text-2xl font-serif font-bold text-charcoal dark:text-white mb-4">Databases</h3>
+                    <div class="flex flex-wrap gap-3">
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/postgresql/715A5A" class="w-4 h-4 mr-2" alt="PostgreSQL Logo"><span>PostgreSQL</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/mongodb/715A5A" class="w-4 h-4 mr-2" alt="MongoDB Logo"><span>MongoDB</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/redis/715A5A" class="w-4 h-4 mr-2" alt="Redis Logo"><span>Redis</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/neo4j/715A5A" class="w-4 h-4 mr-2" alt="Neo4j Logo"><span>Neo4j</span></div>
+                    </div>
+                </div>
+
+                <!-- DevOps & Tools -->
+                <div class="bg-white/50 dark:bg-gunmetal/50 p-8 rounded-lg shadow-md interactive-card">
+                    <h3 class="text-2xl font-serif font-bold text-charcoal dark:text-white mb-4">DevOps & Tools</h3>
+                    <div class="flex flex-wrap gap-3">
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/git/715A5A" class="w-4 h-4 mr-2" alt="Git Logo"><span>Git</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/docker/715A5A" class="w-4 h-4 mr-2" alt="Docker Logo"><span>Docker</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/githubactions/715A5A" class="w-4 h-4 mr-2" alt="GitHub Actions Logo"><span>GitHub Actions</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full"><span>CI/CD</span></div>
+                    </div>
+                </div>
+
+                <!-- Generative AI -->
+                <div class="bg-white/50 dark:bg-gunmetal/50 p-8 rounded-lg shadow-md interactive-card">
+                    <h3 class="text-2xl font-serif font-bold text-charcoal dark:text-white mb-4">Generative AI</h3>
+                    <div class="flex flex-wrap gap-3">
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full"><span>LLM's</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full"><span>Image Models</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/langchain/715A5A" class="w-4 h-4 mr-2" alt="LangChain Logo"><span>LangChain</span></div>
+                        <div class="skill-item btn-shimmer bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray hover:bg-stone hover:text-white dark:hover:text-charcoal transition-colors duration-200 text-sm font-semibold px-3 py-1.5 rounded-full flex items-center"><img src="https://cdn.simpleicons.org/streamlit/715A5A" class="w-4 h-4 mr-2" alt="Streamlit Logo"><span>Streamlit</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="experience" class="py-24 fade-in-section">
+            <div class="text-center mb-16"><h2 class="text-4xl font-serif font-bold text-charcoal dark:text-white">Professional Experience</h2></div>
+            <div class="max-w-3xl mx-auto space-y-8">
+                <template x-for="job in experience">
+                       <div @click="openExperienceModal(job)" class="cursor-pointer bg-white/50 dark:bg-gunmetal/50 p-6 rounded-lg shadow-md group pl-12 relative hover:shadow-xl hover:scale-105 transition-all">
+                             <div class="absolute -left-0 top-8 h-4 w-4 rounded-full bg-stone border-4 border-light-gray dark:border-gunmetal z-10"></div>
+                             <div class="flex items-start space-x-6">
+                                 <div>
+                                     <p class="font-semibold text-gunmetal dark:text-light-gray/80" x-text="job.period"></p>
+                                     <h3 class="text-2xl font-serif font-bold text-charcoal dark:text-white mt-1" x-text="job.title + ' · ' + job.company"></h3>
+                                     <p class="mt-2 leading-relaxed" x-text="job.description"></p>
+                                 </div>
+                             </div>
+                       </div>
+                </template>
+            </div>
+        </section>
+
+        <section id="projects" class="py-24 fade-in-section">
+            <div class="text-center mb-16"><h2 class="text-4xl font-serif font-bold text-charcoal dark:text-white">Featured Projects</h2></div>
+            <div class="grid md:grid-cols-2 gap-8">
+                <div @click="openModal(projects[0])" class="project-card bg-white/60 dark:bg-gunmetal/60 rounded-lg shadow-lg overflow-hidden group cursor-pointer"><img src="https://placehold.co/600x400/D3DAD9/37353E?text=Project+One" alt="Project One" class="w-full h-64 object-cover"><div class="p-6"><h3 class="text-xl font-serif font-bold text-charcoal dark:text-white mb-2">Real-time Sales Dashboard</h3><p class="text-gunmetal dark:text-light-gray/80 mb-4 text-sm">Engineered an end-to-end streaming data pipeline using Kafka and Spark Streaming, visualized in a live Tableau dashboard.</p></div></div>
+                <div @click="openModal(projects[1])" class="project-card bg-white/60 dark:bg-gunmetal/60 rounded-lg shadow-lg overflow-hidden group cursor-pointer"><img src="https://placehold.co/600x400/D3DAD9/37353E?text=Project+Two" alt="Project Two" class="w-full h-64 object-cover"><div class="p-6"><h3 class="text-xl font-serif font-bold text-charcoal dark:text-white mb-2">Customer Churn Prediction Model</h3><p class="text-gunmetal dark:text-light-gray/80 mb-4 text-sm">Developed a machine learning model using Python to predict customer churn with 88% accuracy, orchestrated for daily retraining with Airflow.</p></div></div>
+            </div>
+            <div class="text-center mt-12">
+                <button @click="allProjectsModalOpen = true" class="bg-white/50 dark:bg-gunmetal/50 text-charcoal dark:text-white px-8 py-3 rounded-full text-lg font-semibold hover:bg-white dark:hover:bg-gunmetal transition-colors shadow-md btn-shimmer">View All Projects</button>
+            </div>
+        </section>
+
+        <section id="certifications" class="py-24 fade-in-section">
+            <div class="text-center mb-16"><h2 class="text-4xl font-serif font-bold text-charcoal dark:text-white">Professional Certifications</h2></div>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-8 max-w-5xl mx-auto card-grid-spotlight">
+                <div class="bg-white/50 dark:bg-gunmetal/50 p-6 rounded-lg shadow-md flex items-center space-x-4 interactive-card"><img src="https://cdn.simpleicons.org/googlecloud/37353E" class="h-10 w-10" alt="Google Cloud Logo"><div><h3 class="font-bold text-charcoal dark:text-white">Professional Data Engineer</h3><p class="text-sm text-gunmetal dark:text-light-gray/80">Google Cloud</p></div></div>
+                <div class="bg-white/50 dark:bg-gunmetal/50 p-6 rounded-lg shadow-md flex items-center space-x-4 interactive-card"><img src="https://cdn.simpleicons.org/amazonaws/37353E" class="h-10 w-10" alt="AWS Logo"><div><h3 class="font-bold text-charcoal dark:text-white">Data Analytics – Specialty</h3><p class="text-sm text-gunmetal dark:text-light-gray/80">Amazon Web Services</p></div></div>
+                <div class="bg-white/50 dark:bg-gunmetal/50 p-6 rounded-lg shadow-md flex items-center space-x-4 interactive-card"><img src="https://cdn.simpleicons.org/dbt/37353E" class="h-10 w-10" alt="dbt Logo"><div><h3 class="font-bold text-charcoal dark:text-white">Analytics Engineering</h3><p class="text-sm text-gunmetal dark:text-light-gray/80">dbt Labs</p></div></div>
+            </div>
+        </section>
+
+        <section id="testimonials" class="py-24 fade-in-section">
+            <div class="text-center mb-16"><h2 class="text-4xl font-serif font-bold text-charcoal dark:text-white">Testimonials</h2></div>
+            <div x-data="testimonialSlider()" x-init="startAutoScroll()" class="relative w-full max-w-2xl mx-auto">
+                <div class="relative overflow-hidden rounded-2xl shadow-lg" style="height: 340px;">
+                    <template x-for="(testimonial, index) in testimonials" :key="index">
+                        <div x-show="current === index" 
+                             x-transition:enter="transition ease-in-out duration-500" 
+                             x-transition:enter-start="opacity-0 transform translate-x-full" 
+                             x-transition:enter-end="opacity-100 transform translate-x-0" 
+                             x-transition:leave="transition ease-in-out duration-500" 
+                             x-transition:leave-start="opacity-100 transform translate-x-0" 
+                             x-transition:leave-end="opacity-0 -transform-x-full" 
+                             class="p-8 bg-white dark:bg-gunmetal absolute top-0 left-0 w-full h-full">
+                            <div class="absolute top-6 left-6 w-12 h-12 bg-stone/20 dark:bg-charcoal flex items-center justify-center rounded-full">
+                                <svg class="w-6 h-6 text-stone dark:text-stone" fill="currentColor" viewBox="0 0 20 20"><path d="M10.422 2.39a.75.75 0 00-1.282-1.03L.203 9.43a.75.75 0 000 1.14l8.937 8.072a.75.75 0 001.282-1.03L3.102 10l7.32-6.58V2.39zm8 0a.75.75 0 00-1.282-1.03l-8.937 8.071a.75.75 0 000 1.14l8.937 8.072a.75.75 0 001.282-1.03L11.102 10l7.32-6.58V2.39z" /></svg>
+                            </div>
+                            <p class="pt-16 italic text-gray-700 dark:text-light-gray/80 mb-4" x-text="testimonial.quote"></p>
+                            <div class="flex items-center mb-2">
+                                <template x-for="i in 5">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" class="w-5 h-5 text-yellow-400" viewBox="0 0 24 24">
+                                        <path d="M12 .587l3.668 7.568 8.332 1.151-6.064 5.905 1.472 8.289L12 18.896l-7.408 4.604 1.472-8.289-6.064-5.905 8.332-1.151z"/>
+                                    </svg>
+                                </template>
+                            </div>
+                            <div class="flex items-center mt-4 pt-4 border-t border-stone/20 dark:border-stone/40">
+                                <img :src="testimonial.image" class="w-12 h-12 rounded-full object-cover" alt="Author photo">
+                                <div class="ml-4">
+                                    <h4 class="text-gray-900 dark:text-white font-semibold" x-text="testimonial.name"></h4>
+                                    <p class="text-gray-500 dark:text-light-gray/70 text-sm" x-text="testimonial.role"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            
+                <!-- Navigation Buttons -->
+                <button @click="prev()" class="absolute -left-4 top-1/2 -translate-y-1/2 bg-white/50 dark:bg-gunmetal/50 p-2 rounded-full shadow-lg hover:bg-white dark:hover:bg-gunmetal transition-colors">‹</button>
+                <button @click="next()" class="absolute -right-4 top-1/2 -translate-y-1/2 bg-white/50 dark:bg-gunmetal/50 p-2 rounded-full shadow-lg hover:bg-white dark:hover:bg-gunmetal transition-colors">›</button>
+            </div>
+        </section>
+
+        <section id="contact" class="py-32 text-center fade-in-section">
+             <h2 class="text-4xl font-serif font-bold text-charcoal dark:text-white">Get In Touch</h2>
+             <p class="mt-4 text-lg max-w-xl mx-auto">I'm currently available for new opportunities. Feel free to reach out through any of the platforms below.</p>
+             <div class="mt-8 flex justify-center items-center gap-6 max-w-lg mx-auto card-grid-spotlight">
+                 <div @click="emailModalOpen = true" class="bg-white/50 dark:bg-gunmetal/50 p-4 rounded-lg shadow-md flex items-center justify-between hover:shadow-xl transition-shadow cursor-pointer w-full sm:w-auto interactive-card">
+                     <div class="flex items-center space-x-3"><svg class="w-6 h-6 text-gunmetal dark:text-stone" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M1.5 8.67v8.58a3 3 0 003 3h15a3 3 0 003-3V8.67l-8.928 5.493a3 3 0 01-3.144 0L1.5 8.67z" /><path d="M22.5 6.908V6.75a3 3 0 00-3-3h-15a3 3 0 00-3 3v.158l9.714 5.978a1.5 1.5 0 001.572 0L22.5 6.908z" /></svg><span class="text-sm font-semibold text-charcoal dark:text-white">Email</span></div>
+                     <span class="text-xs text-stone font-bold ml-12">Show</span>
+                 </div>
+                 <a href="https://www.linkedin.com/in/venkata-c-05b20b321/" target="_blank" class="bg-white/50 dark:bg-gunmetal/50 p-4 rounded-lg shadow-md flex items-center justify-between hover:shadow-xl transition-shadow w-full sm:w-auto interactive-card">
+                     <div class="flex items-center space-x-3"><svg class="w-6 h-6 text-gunmetal dark:text-stone" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg><span class="text-sm font-semibold text-charcoal dark:text-white">LinkedIn</span></div>
+                     <span class="text-xs text-stone font-bold ml-12">Open</span>
+                 </a>
+             </div>
+        </section>
+    </main>
+
+    <!-- [NEW] Back to Top Button -->
+    <button x-show="showBackToTop" 
+            @click="window.scrollTo({ top: 0, behavior: 'smooth' })"
+            x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="opacity-0 transform translate-y-4"
+            x-transition:enter-end="opacity-100 transform translate-y-0"
+            x-transition:leave="transition ease-in duration-200"
+            x-transition:leave-start="opacity-100 transform translate-y-0"
+            x-transition:leave-end="opacity-0 transform translate-y-4"
+            class="fixed bottom-8 right-8 bg-stone text-white p-3 rounded-full shadow-lg hover:bg-charcoal dark:bg-stone dark:hover:bg-light-gray dark:hover:text-charcoal transition-all z-50">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+        </svg>
+    </button>
+
+
+    <footer class="bg-charcoal text-light-gray/70 py-6 dark:bg-gunmetal">
+        <div class="container mx-auto px-6 text-center text-sm">
+            <div class="flex justify-center items-center space-x-6 mb-4">
+                <button @click="emailModalOpen = true" title="Email" class="text-light-gray/70 hover:text-white transition-colors magnetic">
+                    <svg class="w-7 h-7" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M1.5 8.67v8.58a3 3 0 003 3h15a3 3 0 003-3V8.67l-8.928 5.493a3 3 0 01-3.144 0L1.5 8.67z" /><path d="M22.5 6.908V6.75a3 3 0 00-3-3h-15a3 3 0 00-3 3v.158l9.714 5.978a1.5 1.5 0 001.572 0L22.5 6.908z" /></svg>
+                </button>
+                <a href="https://github.com/debugger-sr" target="_blank" title="GitHub" class="text-light-gray/70 hover:text-white transition-colors magnetic">
+                     <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.168 6.839 9.49.5.092.682-.217.682-.482 0-.237-.009-.868-.014-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.031-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.203 2.398.1 2.651.64.7 1.03 1.595 1.03 2.688 0 3.848-2.338 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.001 10.001 0 0022 12c0-5.523-4.477-10-10-10z" clip-rule="evenodd"/></svg>
+                </a>
+                <a href="https://www.linkedin.com/in/venkata-c-05b20b321/" target="_blank" title="LinkedIn" class="text-light-gray/70 hover:text-white transition-colors magnetic">
+                    <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+                </a>
+                <a href="#" target="_blank" title="Discord" class="text-light-gray/70 hover:text-white transition-colors magnetic">
+                    <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 28 28"><path d="M20.317 4.36981C18.824 3.65522 17.228 3.125 15.541 2.82241C15.541 2.82241 15.523 2.84681 15.504 2.86941C14.486 3.43401 13.562 4.1486 12.753 4.9572C11.13 3.85841 9.29201 3.125 7.43601 2.86941C7.43601 2.86941 7.41801 2.84681 7.41801 2.82241C5.71301 3.125 4.13501 3.65522 2.64201 4.36981C2.64201 4.36981 2.62401 4.39241 2.62401 4.41501C1.28401 7.42461 0.457013 10.3232 0.457013 13.25C0.457013 19.3518 4.25401 22.2504 7.43601 22.2504C7.43601 22.2504 7.45401 22.2278 7.45401 22.2052C8.55201 21.618 9.55901 20.841 10.435 19.953C10.435 19.953 10.417 19.9282 10.399 19.9056C9.28201 20.4476 8.16501 20.8604 7.02901 21.163C7.02901 21.163 7.01101 21.1404 7.02901 21.1178C7.45401 20.9404 7.84101 20.7202 8.22801 20.4774C8.22801 20.4774 8.24601 20.4548 8.26401 20.4774C10.102 21.5762 12.185 22.1256 14.362 22.1256C16.539 22.1256 18.622 21.5762 20.46 20.4774C20.46 20.4774 20.478 20.4548 20.496 20.4774C20.883 20.7202 21.27 20.9404 21.695 21.1178C21.695 21.1178 21.713 21.1404 21.713 21.163C20.577 20.8604 19.46 20.4476 18.343 19.9056C18.343 19.9056 18.325 19.9282 18.325 19.953C19.183 20.841 20.19 21.618 21.288 22.2052C21.288 22.2052 21.306 22.2278 21.306 22.2504C24.488 22.2504 28.285 19.3518 28.285 13.25C28.285 10.3232 27.458 7.42461 26.118 4.41501C26.118 4.41501 26.118 4.39241 26.099 4.36981L25.834 4.36981C24.341 3.65522 22.745 3.125 21.058 2.82241C21.058 2.82241 21.04 2.84681 21.04 2.86941C20.022 3.43401 19.098 4.1486 18.289 4.9572C19.893 3.85841 21.731 3.125 23.587 2.86941C23.587 2.86941 23.605 2.84681 23.605 2.82241C21.91 3.125 20.314 3.65522 18.821 4.36981C18.821 4.36981 18.803 4.39241 18.803 4.41501C20.143 7.42461 20.97 10.3232 20.97 13.25C20.97 19.3518 17.173 22.2504 13.991 22.2504C13.991 22.2504 13.973 22.2278 13.973 22.2052C12.875 21.618 11.868 20.841 10.992 19.953C10.992 19.953 11.01 19.9282 11.028 19.9056C12.145 20.4476 13.262 20.8604 14.398 21.163C14.398 21.163 14.416 21.1404 14.398 21.1178C13.973 20.9404 13.586 20.7202 13.2 20.4774C13.2 20.4774 13.182 20.4548 13.164 20.4774C11.326 21.5762 9.243 22.1256 7.06601 22.1256C4.88901 22.1256 2.80601 21.5762 0.968013 20.4774C0.968013 20.4774 0.950013 20.4548 0.932013 20.4774C0.545013 20.7202 0.158013 20.9404 -0.266987 21.1178C-0.266987 21.1178 -0.284987 21.1404 -0.266987 21.163C1.42801 20.8604 2.54501 20.4476 3.66201 19.9056C3.66201 19.9056 3.68001 19.9282 3.68001 19.953C2.82201 20.841 1.81501 21.618 0.717013 22.2052C0.717013 22.2052 0.699013 22.2278 0.699013 22.2504C-2.483 22.2504 -6.28 19.3518 -6.28 13.25C-6.28 10.3232 -5.453 7.42461 -4.113 4.41501C-4.113 4.41501 -4.113 4.39241 -4.131 4.36981L-4.396 4.36981C-2.903 3.65522 -1.307 3.125 0.380013 2.82241C0.380013 2.82241 0.398013 2.84681 0.398013 2.86941C1.41601 3.43401 2.34001 4.1486 3.14901 4.9572C1.54501 3.85841 -0.292987 3.125 -2.14899 2.86941C-2.14899 2.86941 -2.16699 2.84681 -2.16699 2.82241C-0.471987 3.125 1.12401 3.65522 2.61701 4.36981C2.61701 4.36981 2.63501 4.39241 2.63501 4.41501C1.29501 7.42461 0.468013 10.3232 0.468013 13.25C0.468013 19.3518 4.26501 22.2504 7.44701 22.2504C7.44701 22.2504 7.46501 22.2278 7.46501 22.2052C8.56301 21.618 9.57001 20.841 10.446 19.953C10.446 19.953 10.428 19.9282 10.41 19.9056C9.29301 20.4476 8.17601 20.8604 7.04001 21.163C7.04001 21.163 7.02201 21.1404 7.04001 21.1178C7.46501 20.9404 7.85201 20.7202 8.23901 20.4774C8.23901 20.4774 8.25701 20.4548 8.27501 20.4774C10.113 21.5762 12.196 22.1256 14.373 22.1256C16.55 22.1256 18.633 21.5762 20.471 20.4774C20.471 20.4774 20.489 20.4548 20.507 20.4774C20.894 20.7202 21.281 20.9404 21.706 21.1178C21.706 21.1178 21.724 21.1404 21.706 21.163C20.57 20.8604 19.453 20.4476 18.336 19.9056C18.336 19.9056 18.318 19.9282 18.318 19.953C19.176 20.841 20.183 21.618 21.281 22.2052C21.281 22.2052 21.299 22.2278 21.299 22.2504C24.481 22.2504 28.278 19.3518 28.278 13.25C28.278 10.3232 27.451 7.42461 26.111 4.41501C26.111 4.41501 26.111 4.39241 26.092 4.36981L25.827 4.36981Z"/></svg>
+                </a>
+            </div>
+            <p class="mt-4">&copy; 2025 Venkata Chagamu. All Rights Reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Email Modal -->
+    <div x-show="emailModalOpen" @click.away="emailModalOpen = false" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[80] flex items-center justify-center p-4" x-transition x-cloak>
+        <div x-data="{ copied: false }" class="bg-white/95 dark:bg-gunmetal dark:text-light-gray rounded-lg shadow-2xl w-full max-w-md">
+            <div class="p-6 border-b border-stone/20 dark:border-stone/40 flex justify-between items-center">
+                <h2 class="text-lg font-serif font-bold">My Email Address</h2>
+                <button @click="emailModalOpen = false" class="text-gunmetal dark:text-light-gray/80 hover:text-charcoal dark:hover:text-white text-3xl">&times;</button>
+            </div>
+            <div class="p-6 flex items-center justify-between">
+                <span class="font-semibold text-charcoal dark:text-white">venkatasaichag@gmail.com</span>
+                <button @click="copyToClipboard('venkatasaichag@gmail.com'); copied = true; setTimeout(() => copied = false, 2000)" class="text-xs bg-stone/20 dark:bg-charcoal text-stone dark:text-light-gray font-bold px-3 py-1 rounded-full" x-text="copied ? 'Copied!' : 'Copy'"></button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Project Detail Modal -->
+    <div x-show="modalOpen" @keydown.escape.window="closeDetailModal()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4" 
+         x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" 
+         x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" 
+         x-cloak>
+        <div @click.away="closeDetailModal()" class="bg-white/95 dark:bg-gunmetal dark:text-light-gray rounded-lg shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+            <div class="p-6 border-b border-stone/20 dark:border-stone/40 flex justify-between items-center">
+                <h2 class="text-2xl font-serif font-bold" x-text="selectedItem.title"></h2>
+                <button @click="closeDetailModal()" class="text-gunmetal dark:text-light-gray/80 hover:text-charcoal dark:hover:text-white text-3xl">&times;</button>
+            </div>
+            <div class="p-6 overflow-y-auto">
+                <p class="leading-relaxed" x-text="selectedItem.description"></p>
+                <h3 class="text-lg font-bold text-charcoal dark:text-white mt-6 mb-4">Tools & Technologies Used</h3>
+                <div class="flex flex-wrap gap-4">
+                    <template x-for="skill in selectedItem.skills">
+                        <div class="bg-light-gray dark:bg-charcoal p-3 rounded-lg flex items-center space-x-3">
+                            <img :src="'https://cdn.simpleicons.org/' + skill.icon + '/37353E'" class="h-6 w-6" :alt="skill.name + ' Logo'">
+                            <span class="font-semibold text-sm text-charcoal dark:text-light-gray" x-text="skill.name"></span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+            <div class="p-6 border-t border-stone/20 dark:border-stone/40 mt-auto">
+                <a :href="selectedItem.githubLink" target="_blank" class="inline-flex items-center justify-center w-full bg-stone text-white px-6 py-3 rounded-full hover:bg-charcoal dark:hover:bg-light-gray dark:hover:text-charcoal transition-colors font-semibold btn-shimmer">
+                    <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.168 6.839 9.49.5.092.682-.217.682-.482 0-.237-.009-.868-.014-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.031-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.203 2.398.1 2.651.64.7 1.03 1.595 1.03 2.688 0 3.848-2.338 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.001 10.001 0 0022 12c0-5.523-4.477-10-10-10z" clip-rule="evenodd"/></svg>
+                    View Code on GitHub
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- All Projects Modal -->
+    <div x-show="allProjectsModalOpen" @keydown.escape.window="allProjectsModalOpen = false" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" 
+         x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" 
+         x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" 
+         x-cloak>
+        <div @click.away="allProjectsModalOpen = false" class="bg-white/95 dark:bg-gunmetal dark:text-light-gray rounded-lg shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col">
+            <div class="p-6 border-b border-stone/20 dark:border-stone/40 flex-shrink-0">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-2xl font-serif font-bold">All Projects</h2>
+                    <button @click="allProjectsModalOpen = false" class="text-gunmetal dark:text-light-gray/80 hover:text-charcoal dark:hover:text-white text-3xl">&times;</button>
+                </div>
+                <div class="mt-4 bg-light-gray dark:bg-charcoal rounded-full p-1 flex space-x-1">
+                    <button @click="activeTab = 'All'" :class="{'bg-stone text-white dark:bg-stone': activeTab === 'All'}" class="w-full px-4 py-2 text-sm font-semibold rounded-full transition-colors">All</button>
+                    <button @click="activeTab = 'Data Engineering'" :class="{'bg-stone text-white dark:bg-stone': activeTab === 'Data Engineering'}" class="w-full px-4 py-2 text-sm font-semibold rounded-full transition-colors">Data Engineering</button>
+                    <button @click="activeTab = 'AI'" :class="{'bg-stone text-white dark:bg-stone': activeTab === 'AI'}" class="w-full px-4 py-2 text-sm font-semibold rounded-full transition-colors">AI & Intelligent Applications</button>
+                    <button @click="activeTab = 'BI'" :class="{'bg-stone text-white dark:bg-stone': activeTab === 'BI'}" class="w-full px-4 py-2 text-sm font-semibold rounded-full transition-colors">BI & Analytics</button>
+                    <button @click="activeTab = 'Software'" :class="{'bg-stone text-white dark:bg-stone': activeTab === 'Software'}" class="w-full px-4 py-2 text-sm font-semibold rounded-full transition-colors">Software Systems</button>
+                </div>
+            </div>
+            <div class="p-6 overflow-y-auto">
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <template x-for="project in filteredProjects">
+                        <div @click="allProjectsModalOpen = false; openModal(project, true)" class="project-card bg-white dark:bg-gunmetal/80 rounded-lg shadow-lg overflow-hidden group cursor-pointer">
+                            <img :src="project.image" :alt="project.title" class="w-full h-48 object-cover">
+                            <div class="p-6">
+                                <h3 class="text-lg font-serif font-bold text-charcoal dark:text-white" x-text="project.title"></h3>
+                                <p class="text-gunmetal dark:text-light-gray/80 mt-2 text-sm" x-text="project.summary"></p>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Experience Detail Modal -->
+    <div x-show="experienceModalOpen" @keydown.escape.window="experienceModalOpen = false" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4" 
+         x-transition:enter="transition ease-out duration-300" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" 
+         x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" 
+         x-cloak>
+        <div @click.away="experienceModalOpen = false" class="bg-white/95 dark:bg-gunmetal dark:text-light-gray rounded-lg shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+            <div class="p-6 border-b border-stone/20 dark:border-stone/40 flex justify-between items-center">
+                <div>
+                    <h2 class="text-2xl font-serif font-bold" x-text="selectedExperience.title"></h2>
+                    <p class="text-gunmetal dark:text-light-gray/80" x-text="selectedExperience.company + ' · ' + selectedExperience.period"></p>
+                </div>
+                <button @click="experienceModalOpen = false" class="text-gunmetal dark:text-light-gray/80 hover:text-charcoal dark:hover:text-white text-3xl">&times;</button>
+            </div>
+            <div class="p-6 overflow-y-auto">
+                <h3 class="text-lg font-bold text-charcoal dark:text-white mb-2">Key Achievements</h3>
+                <ul class="list-disc list-inside space-y-2 text-gunmetal dark:text-light-gray/90">
+                    <template x-for="achievement in selectedExperience.achievements">
+                        <li x-text="achievement"></li>
+                    </template>
+                </ul>
+                <h3 class="text-lg font-bold text-charcoal dark:text-white mt-6 mb-4">Skills & Technologies Used</h3>
+                <div class="flex flex-wrap gap-4">
+                    <template x-for="skill in selectedExperience.skills">
+                        <div class="bg-light-gray dark:bg-charcoal p-3 rounded-lg flex items-center space-x-3">
+                            <img :src="'https://cdn.simpleicons.org/' + skill.icon + '/37353E'" class="h-6 w-6" :alt="skill.name + ' Logo'">
+                            <span class="font-semibold text-sm text-charcoal dark:text-light-gray" x-text="skill.name"></span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        function app() {
+            return {
+                atTop: true,
+                activeSection: 'home',
+                modalOpen: false,
+                allProjectsModalOpen: false,
+                emailModalOpen: false,
+                experienceModalOpen: false,
+                selectedExperience: {},
+                copied: false,
+                activeTab: 'All',
+                selectedItem: {},
+                detailOpenedFromAll: false,
+                darkMode: false,
+                showBackToTop: false, // [NEW] State for button visibility
+                experience: [
+                    {
+                        company: 'Tech Solutions Inc.',
+                        title: 'Senior Data Engineer',
+                        period: '2022 — Present',
+                        description: 'Led the design and implementation of a scalable, cloud-native data platform on AWS, reducing data processing times by 40%. Developed and maintained complex ETL pipelines using Airflow and Spark to handle terabytes of daily data.',
+                        achievements: [
+                            'Architected and deployed a serverless data lake on AWS S3, reducing storage costs by 30%.',
+                            'Optimized Spark jobs, which decreased data processing time from 4 hours to 45 minutes.',
+                            'Built CI/CD pipelines for data infrastructure using GitHub Actions, improving deployment frequency by 200%.',
+                            'Mentored two junior engineers, helping them grow into proficient data engineers.'
+                        ],
+                        skills: [
+                            { name: 'AWS', icon: 'amazonaws' },
+                            { name: 'Spark', icon: 'apachespark' },
+                            { name: 'Airflow', icon: 'apacheairflow' },
+                            { name: 'Python', icon: 'python' },
+                            { name: 'SQL', icon: 'postgresql' },
+                        ]
+                    },
+                    {
+                        company: 'Innovate Analytics Co.',
+                        title: 'Data Engineer',
+                        period: '2020 — 2022',
+                        description: 'Played a key role in migrating the company\'s legacy on-premise data warehouse to Snowflake, resulting in a 10x improvement in query performance. Built and managed data transformation workflows using dbt.',
+                        achievements: [
+                            'Successfully migrated over 50TB of data from on-premise SQL servers to Snowflake with zero downtime.',
+                            'Developed and maintained 200+ dbt models, creating a single source of truth for business analytics.',
+                            'Implemented data quality tests that reduced data-related incidents by 90%.'
+                        ],
+                        skills: [
+                            { name: 'Snowflake', icon: 'snowflake' },
+                            { name: 'dbt', icon: 'dbt' },
+                            { name: 'SQL', icon: 'postgresql' },
+                            { name: 'Python', icon: 'python' },
+                        ]
+                    },
+                    {
+                        company: 'Data Insights Group',
+                        title: 'Data Analyst',
+                        period: '2019 — 2020',
+                        description: 'Translated complex business requirements into interactive dashboards and reports using Tableau. Performed in-depth exploratory data analysis to identify key trends in customer behavior.',
+                        achievements: [
+                            'Created a suite of executive dashboards in Tableau that provided key business metrics, adopted by the entire leadership team.',
+                            'Identified a key customer segment through analysis that led to a 15% increase in marketing campaign ROI.',
+                            'Automated weekly reporting processes using Python scripts, saving 10 hours of manual work per week.'
+                        ],
+                        skills: [
+                            { name: 'Tableau', icon: 'tableau' },
+                            { name: 'SQL', icon: 'postgresql' },
+                            { name: 'Python', icon: 'python' },
+                            { name: 'Pandas', icon: 'pandas' }
+                        ]
+                    }
+                ],
+                projects: [
+                    { 
+                        title: 'Real-time Sales Dashboard',
+                        category: 'BI',
+                        image: 'https://placehold.co/600x400/D3DAD9/37353E?text=Project+One',
+                        summary: 'Engineered an end-to-end streaming data pipeline using Kafka and Spark Streaming, visualized in a live Tableau dashboard.',
+                        description: 'This project involved creating a highly available, real-time data pipeline to track sales metrics. Raw transaction data was ingested via Kafka, processed in near real-time using Spark Streaming for aggregations, and then loaded into Snowflake. The final output was a dynamic Tableau dashboard that provided business stakeholders with an up-to-the-second view of performance, reducing reporting latency from 24 hours to under 2 minutes.',
+                        skills: [
+                            { name: 'Kafka', icon: 'apachekafka' },
+                            { name: 'Spark', icon: 'apachespark' },
+                            { name: 'Snowflake', icon: 'snowflake' },
+                            { name: 'Tableau', icon: 'tableau' },
+                            { name: 'AWS', icon: 'amazonaws' },
+                        ],
+                        githubLink: '#'
+                    },
+                    { 
+                        title: 'Customer Churn Prediction Model',
+                        category: 'AI',
+                        image: 'https://placehold.co/600x400/D3DAD9/37353E?text=Project+Two',
+                        summary: 'Developed a machine learning model using Python to predict customer churn with 88% accuracy, orchestrated for daily retraining with Airflow.',
+                        description: 'To proactively reduce customer churn, I developed a classification model using Python, Pandas, and Scikit-learn. The model was trained on historical user behavior data to predict which customers were most likely to churn. The entire ML pipeline, from feature engineering to prediction, was orchestrated using Apache Airflow, allowing for automated daily retraining and scoring of the entire customer base.',
+                        skills: [
+                            { name: 'Python', icon: 'python' },
+                            { name: 'Scikit-learn', icon: 'scikitlearn' },
+                            { name: 'Airflow', icon: 'apacheairflow' },
+                            { name: 'SQL', icon: 'postgresql' },
+                        ],
+                        githubLink: '#'
+                    },
+                    { 
+                        title: 'Cloud Data Warehouse Migration',
+                        category: 'Data Engineering',
+                        image: 'https://placehold.co/600x400/D3DAD9/37353E?text=Project+Three',
+                        summary: 'Led the migration of on-premise data to a BigQuery data warehouse.',
+                        description: 'Led a critical initiative to migrate a 50TB on-premise SQL Server data warehouse to Google BigQuery. This project involved a complete re-architecture of the data model, development of new ETL pipelines using dbt and Airflow, and validation of all historical data. The migration resulted in a 10x improvement in analytical query performance and a 60% reduction in annual infrastructure costs.',
+                        skills: [
+                            { name: 'Google Cloud', icon: 'googlecloud' },
+                            { name: 'BigQuery', icon: 'googlebigquery' },
+                            { name: 'dbt', icon: 'dbt' },
+                            { name: 'Airflow', icon: 'apacheairflow' },
+                        ],
+                        githubLink: '#'
+                    },
+                    { 
+                        title: 'Customer Segmentation Analysis',
+                        category: 'BI',
+                        image: 'https://placehold.co/600x400/D3DAD9/37353E?text=Project+Four',
+                        summary: 'Analyzed customer data to identify key segments for targeted marketing campaigns.',
+                        description: 'Performed a comprehensive customer segmentation analysis using K-Means clustering in Python. This analysis identified four distinct customer personas based on purchasing behavior and engagement metrics. The insights were delivered via an interactive Tableau dashboard, which allowed the marketing team to tailor their campaigns and messaging, leading to a 25% increase in conversion rates for targeted promotions.',
+                        skills: [
+                            { name: 'Python', icon: 'python' },
+                            { name: 'Tableau', icon: 'tableau' },
+                            { name: 'SQL', icon: 'postgresql' },
+                        ],
+                        githubLink: '#'
+                    },
+                     { 
+                        title: 'Internal CLI Tool',
+                        category: 'Software',
+                        image: 'https://placehold.co/600x400/D3DAD9/37353E?text=Project+Five',
+                        summary: 'Developed a command-line interface tool in Python for automating data quality checks.',
+                        description: 'Built a CLI tool using Python\'s `argparse` and `pandas` libraries to automate routine data quality checks on incoming datasets. The tool validates schemas, checks for null values, and flags statistical anomalies, reducing the manual effort for data validation by over 80% and ensuring higher data quality for all downstream processes.',
+                        skills: [
+                            { name: 'Python', icon: 'python' },
+                        ],
+                        githubLink: '#'
+                    },
+                ],
+                get filteredProjects() {
+                    if (this.activeTab === 'All') {
+                        return this.projects;
+                    }
+                    return this.projects.filter(p => p.category === this.activeTab);
+                },
+                openModal(item, fromList = false) {
+                    this.selectedItem = item;
+                    this.detailOpenedFromAll = fromList;
+                    setTimeout(() => { this.modalOpen = true; }, 150); 
+                },
+                closeDetailModal() {
+                    this.modalOpen = false;
+                    if (this.detailOpenedFromAll) {
+                        setTimeout(() => { this.allProjectsModalOpen = true; }, 300); 
+                        this.detailOpenedFromAll = false;
+                    }
+                },
+                openExperienceModal(job) {
+                    this.selectedExperience = job;
+                    this.experienceModalOpen = true;
+                },
+                toggleTheme() {
+                    this.darkMode = !this.darkMode;
+                },
+                init() {
+                    if (localStorage.getItem('darkMode')) {
+                        this.darkMode = localStorage.getItem('darkMode') === 'true';
+                    }
+                    this.$watch('darkMode', val => {
+                        localStorage.setItem('darkMode', val);
+                    });
+
+                    const observer = new IntersectionObserver((entries) => {
+                        entries.forEach(entry => {
+                            if (entry.isIntersecting) {
+                                this.activeSection = entry.target.getAttribute('id');
+                            }
+                        });
+                    }, { rootMargin: "-40% 0px -60% 0px" });
+
+                    document.querySelectorAll('main section').forEach(section => {
+                        observer.observe(section);
+                    });
+
+                    window.addEventListener('scroll', () => {
+                        this.atTop = window.pageYOffset < 50;
+                        this.showBackToTop = window.pageYOffset > 600; // [NEW] Show button after scrolling down
+                    });
+                }
+            }
+        }
+        
+        function testimonialSlider() {
+            return {
+                current: 0,
+                interval: null,
+                testimonials: [
+                    { 
+                        quote: "Venkata's ability to architect robust data pipelines was a game-changer for our analytics capabilities. He is a strategic thinker and a phenomenal engineer.", 
+                        name: "Jane Smith", 
+                        role: "Head of Analytics", 
+                        image: "https://placehold.co/56x56/e9eceb/2d2d35?text=JS",
+                        stars: 5,
+                    },
+                    { 
+                        quote: "Working with Venkata was an absolute pleasure. His expertise in big data and cloud solutions saved us months of work.", 
+                        name: "John Doe", 
+                        role: "CTO", 
+                        image: "https://placehold.co/56x56/e9eceb/2d2d35?text=JD",
+                        stars: 5,
+                    },
+                    { 
+                        quote: "Venkata brings deep technical knowledge and leadership. He transformed our reporting pipelines completely.", 
+                        name: "Emily Carter", 
+                        role: "Data Engineering Manager", 
+                        image: "https://placehold.co/56x56/e9eceb/2d2d35?text=EC",
+                        stars: 5,
+                    }
+                ],
+                manualNext() {
+                    this.current = (this.current + 1) % this.testimonials.length;
+                    this.startAutoScroll();
+                },
+                manualPrev() {
+                    this.current = (this.current - 1 + this.testimonials.length) % this.testimonials.length;
+                    this.startAutoScroll();
+                },
+                stopAutoScroll() {
+                    clearInterval(this.interval);
+                },
+                startAutoScroll() {
+                    this.stopAutoScroll();
+                    this.interval = setInterval(() => {
+                        this.current = (this.current + 1) % this.testimonials.length;
+                    }, 5000);
+                }
+            }
+        }
+
+        function copyToClipboard(textToCopy) {
+            const textArea = document.createElement('textarea');
+            textArea.value = textToCopy;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+            } catch (err) {
+                console.error('Fallback: Oops, unable to copy', err);
+            }
+            document.body.removeChild(textArea);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const cursorGlow = document.getElementById('cursorGlow');
+            if (cursorGlow) {
+                document.addEventListener('mousemove', (e) => {
+                    cursorGlow.style.left = e.clientX + 'px';
+                    cursorGlow.style.top = e.clientY + 'px';
+                });
+            }
+
+            const fadeInObserver = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, { threshold: 0.2 });
+
+            document.querySelectorAll('.fade-in-section').forEach(section => {
+                fadeInObserver.observe(section);
+            });
+            
+            const magnets = document.querySelectorAll('.magnetic');
+            magnets.forEach((magnet) => {
+                magnet.addEventListener('mousemove', function(e) {
+                    const { clientX, clientY } = e;
+                    const { left, top, width, height } = magnet.getBoundingClientRect();
+                    const x = clientX - (left + width / 2);
+                    const y = clientY - (top + height / 2);
+                    magnet.style.transform = `translate(${x * 0.15}px, ${y * 0.15}px)`;
+                });
+                magnet.addEventListener('mouseleave', function() {
+                    magnet.style.transform = 'translate(0,0)';
+                });
+            });
+
+            // Animated Statistics Logic
+            const animateStat = (obj, start, end, duration, decimals, suffix) => {
+                let startTimestamp = null;
+                const step = (timestamp) => {
+                    if (!startTimestamp) startTimestamp = timestamp;
+                    const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                    const currentNum = progress * (end - start) + start;
+                    obj.innerHTML = currentNum.toFixed(decimals) + suffix;
+                    if (progress < 1) {
+                        window.requestAnimationFrame(step);
+                    }
+                };
+                window.requestAnimationFrame(step);
+            };
+
+            const statObserver = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const el = entry.target;
+                        const target = parseFloat(el.dataset.target);
+                        const suffix = el.dataset.suffix || '';
+                        const decimals = parseInt(el.dataset.decimals) || 0;
+                        animateStat(el, 0, target, 1500, decimals, suffix);
+                        observer.unobserve(el); 
+                    }
+                });
+            }, { threshold: 0.5 });
+
+            document.querySelectorAll('.stat-number').forEach(stat => {
+                statObserver.observe(stat);
+            });
+        });
+    </script>
+</body>
+</html>
+
