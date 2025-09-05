@@ -203,8 +203,8 @@
 
     <main class="container mx-auto px-6 relative z-10">
         <section id="home" class="min-h-screen flex flex-col justify-center fade-in-section visible pt-32 lg:pt-0">
-            <div class="grid lg:grid-cols-2 gap-12 items-center">
-                <div class="text-center lg:text-left">
+            <div class="grid lg:grid-cols-5 gap-12 items-center">
+                <div class="lg:col-span-3 text-center lg:text-left">
                     <h1 class="text-5xl lg:text-7xl font-serif font-extrabold text-charcoal dark:text-white leading-tight">
                         Building the Backbone of <br class="hidden lg:block"> Data-Driven Decisions.
                     </h1>
@@ -220,7 +220,7 @@
                          </div>
                     </div>
                 </div>
-                <div class="flex justify-center">
+                <div class="lg:col-span-2 flex justify-center">
                     <div id="hero-image-container" class="relative w-80 h-96">
                         <div class="absolute inset-0 bg-stone/20 rounded-3xl transform -rotate-6"></div>
                         <img id="hero-image" src="https://i.postimg.cc/rsw2dTNF/Whats-App-Image-2025-08-27-at-9-41-52-AM.jpg" class="absolute inset-0 w-full h-full object-cover rounded-3xl shadow-2xl" alt="Venkata Chagamu">
@@ -367,7 +367,7 @@
 
         <section id="testimonials" class="py-24 fade-in-section">
             <div class="text-center mb-16"><h2 class="text-4xl font-serif font-bold text-charcoal dark:text-white">Testimonials</h2></div>
-            <div x-data="testimonialSlider()" x-init="startAutoScroll()" class="relative w-full max-w-2xl mx-auto">
+            <div x-data="testimonialSlider()" x-init="start()" class="relative w-full max-w-2xl mx-auto">
                 <div class="relative overflow-hidden rounded-2xl shadow-lg" style="height: 340px;">
                     <template x-for="(testimonial, index) in testimonials" :key="index">
                         <div x-show="current === index" 
@@ -768,7 +768,7 @@
         function testimonialSlider() {
             return {
                 current: 0,
-                interval: null,
+                timeoutId: null,
                 testimonials: [
                     { 
                         quote: "Venkata's ability to architect robust data pipelines was a game-changer for our analytics capabilities. He is a strategic thinker and a phenomenal engineer.", 
@@ -792,22 +792,24 @@
                         stars: 5,
                     }
                 ],
-                manualNext() {
+                next() {
                     this.current = (this.current + 1) % this.testimonials.length;
-                    this.startAutoScroll();
+                    this.resetTimer();
                 },
-                manualPrev() {
+                prev() {
                     this.current = (this.current - 1 + this.testimonials.length) % this.testimonials.length;
-                    this.startAutoScroll();
+                    this.resetTimer();
                 },
-                stopAutoScroll() {
-                    clearInterval(this.interval);
+                autoAdvance() {
+                    this.current = (this.current + 1) % this.testimonials.length;
+                    this.timeoutId = setTimeout(() => this.autoAdvance(), 5000);
                 },
-                startAutoScroll() {
-                    this.stopAutoScroll();
-                    this.interval = setInterval(() => {
-                        this.current = (this.current + 1) % this.testimonials.length;
-                    }, 5000);
+                resetTimer() {
+                    clearTimeout(this.timeoutId);
+                    this.timeoutId = setTimeout(() => this.autoAdvance(), 5000);
+                },
+                start() {
+                    this.resetTimer();
                 }
             }
         }
